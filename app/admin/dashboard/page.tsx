@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthGuard } from "@/components/auth-guard";
 import { DashboardWelcome } from "@/components/dashboard-welcome";
 
 export const metadata: Metadata = {
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function AdminDashboardPage() {
-  return <DashboardWelcome role="admin" />;
+  return (
+    <AuthGuard role="admin">
+      <DashboardWelcome role="admin" />
+    </AuthGuard>
+  );
 }
