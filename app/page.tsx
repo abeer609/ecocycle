@@ -1,4 +1,5 @@
 import { Leaf } from "lucide-react";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,9 +31,12 @@ export default function Home() {
           <CardDescription>
             The public website and dashboards are being built milestone by milestone.
           </CardDescription>
-          <div className="pt-2">
-            <Button type="button" disabled>
-              Coming soon
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Button asChild>
+              <Link href="/register">Create account</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/login">Sign in</Link>
             </Button>
           </div>
         </CardHeader>

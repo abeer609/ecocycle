@@ -12,6 +12,10 @@ const envSchema = z.object({
   BACKEND_URL: z.url().default("http://localhost:5050"),
   FRONTEND_URL: z.url().default("http://localhost:3000"),
   MONGODB_URI: optionalString,
+  MONGODB_DB_NAME: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().min(1).default("waste_management"),
+  ),
   BETTER_AUTH_URL: z.url().default("http://localhost:3000"),
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,

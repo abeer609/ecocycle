@@ -16,6 +16,14 @@ export const ROLE_DASHBOARD_PATHS: Record<UserRole, string> = {
   admin: "/admin/dashboard",
 };
 
+export function isUserRole(value: unknown): value is UserRole {
+  return typeof value === "string" && (USER_ROLES as readonly string[]).includes(value);
+}
+
+export function getDashboardPath(role?: string | null): string {
+  return isUserRole(role) ? ROLE_DASHBOARD_PATHS[role] : ROLE_DASHBOARD_PATHS.customer;
+}
+
 export const REQUEST_STATUSES = [
   "REQUESTED",
   "APPROVED",

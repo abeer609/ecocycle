@@ -14,7 +14,10 @@ export async function connectDB(): Promise<void> {
     console.warn("[db] disconnected");
   });
 
-  await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 10_000 });
+  await mongoose.connect(env.MONGODB_URI, {
+    serverSelectionTimeoutMS: 10_000,
+    dbName: env.MONGODB_DB_NAME,
+  });
   console.log(`[db] connected to database "${mongoose.connection.name}"`);
 }
 
