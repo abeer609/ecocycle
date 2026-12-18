@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { ensureIndexes } from "../models/index.js";
 import { env } from "./env.js";
 
 export async function connectDB(): Promise<void> {
@@ -18,6 +19,7 @@ export async function connectDB(): Promise<void> {
     serverSelectionTimeoutMS: 10_000,
     dbName: env.MONGODB_DB_NAME,
   });
+  await ensureIndexes();
   console.log(`[db] connected to database "${mongoose.connection.name}"`);
 }
 

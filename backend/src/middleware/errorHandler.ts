@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { InvalidRequestTransitionError } from "../services/request-transitions.js";
 
 export class HttpError extends Error {
   readonly statusCode: number;
@@ -21,6 +22,15 @@ export function errorHandler(error: unknown, _req: Request, res: Response, _next
     res.status(error.statusCode).json({
       message: error.message,
       ...(error.details !== undefined ? { details: error.details } : {}),
+    });
+    return;
+  }
+
+  if (error instanceof InvalidRequestTransitionError) {
+    res.status(error.statusCode).json({
+      message: error.message,
+      from: error.from,
+      to: error.to,
     });
     return;
   }
