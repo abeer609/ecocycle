@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { authClient, clearAuthTokenCache } from "@/lib/auth-client";
 import { getAuthErrorMessage } from "@/lib/auth-messages";
 import { APP_NAME, getDashboardPath } from "@/lib/constants";
@@ -118,9 +119,8 @@ export function LoginForm() {
 
             <div className="space-y-2">
               <Label htmlFor="login-password">Password</Label>
-              <Input
+              <PasswordInput
                 id="login-password"
-                type="password"
                 autoComplete="current-password"
                 placeholder="Enter your password"
                 aria-invalid={Boolean(errors.password)}

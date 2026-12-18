@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { authClient, clearAuthTokenCache } from "@/lib/auth-client";
 import { getAuthErrorMessage } from "@/lib/auth-messages";
 import { APP_NAME, getDashboardPath } from "@/lib/constants";
@@ -161,9 +162,8 @@ export function RegisterForm() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="register-password">Password</Label>
-                <Input
+                <PasswordInput
                   id="register-password"
-                  type="password"
                   autoComplete="new-password"
                   placeholder="At least 8 characters"
                   aria-invalid={Boolean(errors.password)}
@@ -176,9 +176,8 @@ export function RegisterForm() {
 
               <div className="space-y-2">
                 <Label htmlFor="register-confirm-password">Confirm password</Label>
-                <Input
+                <PasswordInput
                   id="register-confirm-password"
-                  type="password"
                   autoComplete="new-password"
                   placeholder="Repeat your password"
                   aria-invalid={Boolean(errors.confirmPassword)}
