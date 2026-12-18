@@ -8,7 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/services/fee.test.ts src/services/request-transitions.test.ts src/services/request-number.test.ts src/services/query.test.ts"
+    "test": "node --import tsx --test src/services/fee.test.ts src/services/request-transitions.test.ts src/services/request-number.test.ts src/services/query.test.ts src/services/image-upload.test.ts"
   },
   "dependencies": {
     "@google/genai": "^3.11.0",
