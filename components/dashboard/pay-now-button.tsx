@@ -38,10 +38,8 @@ export function PayNowButton({
     } catch (error) {
       const message =
         error instanceof ApiError
-          ? error.status === 404
-            ? "Online payment is not available yet. Please try again later."
-            : error.message
-          : "Unable to start payment. Please try again.";
+          ? error.message
+          : "Unable to start payment. Please check your connection and try again.";
       toast.error(message);
       setStarting(false);
     }

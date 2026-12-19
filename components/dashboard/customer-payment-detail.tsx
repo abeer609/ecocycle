@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { PayNowButton } from "@/components/dashboard/pay-now-button";
 import { PaymentStatusBadge, RequestStatusBadge } from "@/components/dashboard/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -244,6 +245,15 @@ export function CustomerPaymentDetail({ paymentId }: { paymentId: string }) {
                   <Button asChild variant="outline" size="sm" className="w-full">
                     <Link href={`/dashboard/requests/${request.id}`}>Open collection request</Link>
                   </Button>
+                  {payment.status !== "PAID" &&
+                  request.status === "AWAITING_PAYMENT" &&
+                  request.paymentStatus !== "PAID" ? (
+                    <PayNowButton
+                      requestId={request.id}
+                      label={payment.status === "FAILED" ? "Retry Payment" : "Pay Now"}
+                      className="w-full"
+                    />
+                  ) : null}
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">
