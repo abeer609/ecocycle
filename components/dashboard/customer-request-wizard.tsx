@@ -580,6 +580,7 @@ export function CustomerRequestWizard() {
                       Number.isFinite(weight) && weight > 0 ? roundAmount(weight * category.pricePerKg) : 0;
                     const weightError = errors[`weight-${category.id}`];
                     const descriptionError = errors[`description-${category.id}`];
+                    const Icon = getCategoryIcon(category.name);
                     return (
                       <div
                         key={category.id}
@@ -587,15 +588,12 @@ export function CustomerRequestWizard() {
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 pb-4">
                           <div className="flex items-center gap-3">
-                            <div className="relative size-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-                              <Image
-                                src={category.image}
-                                alt={category.name}
-                                fill
-                                sizes="56px"
-                                className="object-cover"
-                              />
-                            </div>
+                            <span
+                              aria-hidden="true"
+                              className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"
+                            >
+                              <Icon className="size-5" />
+                            </span>
                             <div>
                               <p className="font-heading text-base font-semibold">{category.name}</p>
                               <p className="text-xs text-muted-foreground">
