@@ -3,9 +3,13 @@ import express, { type NextFunction, type Request, type Response } from "express
 import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { areasRouter } from "./routes/areas.js";
 import { categoriesRouter } from "./routes/categories.js";
 import { healthRouter } from "./routes/health.js";
 import { meRouter } from "./routes/me.js";
+import { paymentsRouter } from "./routes/payments.js";
+import { profileRouter } from "./routes/profile.js";
+import { requestsRouter } from "./routes/requests.js";
 import { uploadsRouter } from "./routes/uploads.js";
 
 export function createApp() {
@@ -29,6 +33,10 @@ export function createApp() {
 
   app.use("/api/health", healthRouter);
   app.use("/api/categories", categoriesRouter);
+  app.use("/api/areas", areasRouter);
+  app.use("/api/requests", requestsRouter);
+  app.use("/api/payments", paymentsRouter);
+  app.use("/api/profile", profileRouter);
   app.use("/api/me", meRouter);
   app.use("/api/uploads", uploadsRouter);
 
