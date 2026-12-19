@@ -5,6 +5,7 @@ import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { adminRouter } from "./routes/admin/index.js";
 import { areasRouter } from "./routes/areas.js";
+import { operatorRouter } from "./routes/operator/index.js";
 import { categoriesRouter } from "./routes/categories.js";
 import { healthRouter } from "./routes/health.js";
 import { meRouter } from "./routes/me.js";
@@ -36,6 +37,7 @@ export function createApp() {
   app.use("/api/categories", categoriesRouter);
   app.use("/api/areas", areasRouter);
   app.use("/api/admin", adminRouter);
+  app.use("/api/operator", operatorRouter);
   app.use("/api/requests", requestsRouter);
   app.use("/api/payments", paymentsRouter);
   app.use("/api/profile", profileRouter);

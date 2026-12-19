@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AuthGuard } from "@/components/auth-guard";
-import { DashboardWelcome } from "@/components/dashboard-welcome";
+import { OperatorOverview } from "@/components/dashboard/operator-overview";
 
 export const metadata: Metadata = {
   title: "Operator Dashboard",
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function OperatorDashboardPage() {
   return (
     <AuthGuard role="operator">
-      <DashboardWelcome role="operator" />
+      <OperatorOverview />
     </AuthGuard>
   );
 }
