@@ -9,14 +9,21 @@ import {
   CheckCircle2,
   CircleAlert,
   Clock,
+  Cpu,
   CreditCard,
+  GlassWater,
   Info,
+  Layers,
+  Leaf,
   Loader2,
   MapPin,
+  Newspaper,
   PackageCheck,
+  Recycle,
   RefreshCw,
   Scale,
   Truck,
+  Wrench,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -24,7 +31,6 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { PaymentStatusBadge, RequestStatusBadge } from "@/components/dashboard/status-badge";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ImageUpload } from "@/components/ui/image-upload";
@@ -80,6 +86,19 @@ const SELECT_CLASS =
 
 function roundAmount(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function getCategoryIcon(name: string) {
+  const normalized = name.toLowerCase();
+  if (normalized.includes("electronic") || normalized.includes("e-waste")) return Cpu;
+  if (normalized.includes("glass")) return GlassWater;
+  if (normalized.includes("metal")) return Wrench;
+  if (normalized.includes("organic") || normalized.includes("food") || normalized.includes("compost")) {
+    return Leaf;
+  }
+  if (normalized.includes("paper") || normalized.includes("cardboard")) return Newspaper;
+  if (normalized.includes("plastic")) return Recycle;
+  return Layers;
 }
 
 function scrollToWizardTop(): void {
@@ -448,15 +467,14 @@ export function CustomerRequestWizard() {
               description="Choose one or more active categories you want collected. You can select multiple categories in a single request."
             >
               {categoriesQuery.isPending ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {Array.from({ length: 6 }).map((_, index) => (
-                    <div key={index} className="overflow-hidden rounded-2xl border border-border/70">
-                      <Skeleton className="h-32 w-full rounded-none" />
-                      <div className="space-y-2 p-4">
-                        <Skeleton className="h-5 w-2/3" />
-                        <Skeleton className="h-4 w-full" />
-                        <Skeleton className="h-4 w-4/5" />
-                      </div>
+                    <div
+                      key={index}
+                      className="flex items-center gap-3 rounded-xl border border-border/70 bg-card p-4"
+                    >
+                      <Skeleton className="size-10 shrink-0 rounded-lg" />
+                      <Skeleton className="h-5 w-32" />
                     </div>
                   ))}
                 </div>
@@ -477,9 +495,10 @@ export function CustomerRequestWizard() {
                 </div>
               ) : (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {categories.map((category) => {
                       const selected = selectedIds.includes(category.id);
+                      const Icon = getCategoryIcon(category.name);
                       return (
                         <button
                           key={category.id}
@@ -487,54 +506,31 @@ export function CustomerRequestWizard() {
                           aria-pressed={selected}
                           onClick={() => toggleCategory(category.id)}
                           className={cn(
-                            "group flex h-full flex-col overflow-hidden rounded-2xl border bg-card text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                            "group flex items-center gap-3 rounded-xl border bg-card p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                             selected
-                              ? "border-primary bg-secondary/30 ring-2 ring-primary/25"
+                              ? "border-primary bg-secondary/40 ring-2 ring-primary/20"
                               : "border-border/70",
                           )}
                         >
-                          <div className="relative h-32 w-full shrink-0 overflow-hidden bg-muted">
-                            <Image
-                              src={category.image}
-                              alt={category.name}
-                              fill
-                              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                              className="object-cover transition-transform duration-500 group-hover:scale-105"
-                            />
-                            <Badge
-                              variant="secondary"
-                              className="absolute left-3 top-3 bg-background/90 text-foreground shadow-sm backdrop-blur"
-                            >
-                              {formatCurrency(category.pricePerKg)} / kg
-                            </Badge>
-                            <span
-                              aria-hidden="true"
-                              className={cn(
-                                "absolute right-3 top-3 flex size-6 items-center justify-center rounded-full border shadow-sm transition-colors",
-                                selected
-                                  ? "border-primary bg-primary text-primary-foreground"
-                                  : "border-border bg-background/90 text-transparent",
-                              )}
-                            >
-                              <Check className="size-3.5" />
-                            </span>
-                          </div>
-                          <div className="flex flex-1 flex-col gap-1.5 p-4">
-                            <p className="font-heading text-base font-semibold leading-snug">
-                              {category.name}
-                            </p>
-                            <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                              {category.description}
-                            </p>
-                            <span
-                              className={cn(
-                                "mt-auto pt-2 text-xs font-medium",
-                                selected ? "text-primary" : "text-muted-foreground",
-                              )}
-                            >
-                              {selected ? "Selected — click to remove" : "Click to select"}
-                            </span>
-                          </div>
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors",
+                              selected
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-primary/10 text-primary group-hover:bg-primary/15",
+                            )}
+                          >
+                            <Icon className="size-5" />
+                          </span>
+                          <span
+                            className={cn(
+                              "font-heading text-sm font-semibold leading-snug sm:text-base",
+                              selected ? "text-primary" : "text-foreground",
+                            )}
+                          >
+                            {category.name}
+                          </span>
                         </button>
                       );
                     })}
