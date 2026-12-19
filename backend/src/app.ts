@@ -3,6 +3,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { categoriesRouter } from "./routes/categories.js";
 import { healthRouter } from "./routes/health.js";
 import { meRouter } from "./routes/me.js";
 import { uploadsRouter } from "./routes/uploads.js";
@@ -27,6 +28,7 @@ export function createApp() {
   }
 
   app.use("/api/health", healthRouter);
+  app.use("/api/categories", categoriesRouter);
   app.use("/api/me", meRouter);
   app.use("/api/uploads", uploadsRouter);
 
