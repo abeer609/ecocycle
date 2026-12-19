@@ -2,6 +2,7 @@ import { apiFetch } from "@/lib/api";
 import type {
   CollectionRequest,
   PaginationMeta,
+  PaymentRecord,
 } from "@/lib/customer-api";
 import type { PaymentStatus, RequestStatus } from "@/lib/constants";
 
@@ -72,6 +73,46 @@ export interface AdminAreaInput {
   city: string;
   description: string;
   active: boolean;
+}
+
+export interface AdminCustomerStats {
+  totalRequests: number;
+  activeRequests: number;
+  completedRequests: number;
+  totalPaid: number;
+}
+
+export interface AdminCustomer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  image: string | null;
+  active: boolean;
+  banReason: string | null;
+  stats: AdminCustomerStats;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface AdminCustomerDetailResponse {
+  customer: AdminCustomer;
+  requests: CollectionRequest[];
+  payments: PaymentRecord[];
+}
+
+export interface AdminCustomersParams {
+  search?: string;
+  status?: "active" | "inactive" | "ALL";
+  sortBy?: "createdAt" | "name" | "email";
+  sortOrder?: "asc" | "desc";
+  page?: number;
+  limit?: number;
+}
+
+export interface AdminCustomersResponse {
+  customers: AdminCustomer[];
+  pagination: PaginationMeta;
 }
 
 export interface AdminOperatorStats {
@@ -201,6 +242,24 @@ export async function deleteAdminArea(id: string): Promise<void> {
   await apiFetch<{ success: boolean }>(`/admin/areas/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
+}
+
+export async function fetchAdminCustomers(
+  params: AdminCustomersParams = {},
+): Promise<AdminCustomersResponse> {
+  const query = buildQuery({
+    search: params.search?.trim(),
+    status: params.status && params.status !== "ALL" ? params.status : undefined,
+    sortBy: params.sortBy,
+    sortOrder: params.sortOrder,
+    page: params.page,
+    limit: params.limit,
+  });
+  return apiFetch<AdminCustomersResponse>(`/admin/customers${query}`);
+}
+
+export async function fetchAdminCustomer(id: string): Promise<AdminCustomerDetailResponse> {
+  return apiFetch<AdminCustomerDetailResponse>(`/admin/customers/${encodeURIComponent(id)}`);
 }
 
 export async function fetchAdminOperators(

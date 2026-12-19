@@ -15,6 +15,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import Link from "next/link";
 import {
   Bar,
   BarChart,
@@ -179,14 +180,16 @@ function SummaryCard({
   value,
   hint,
   icon: Icon,
+  href,
 }: {
   label: string;
   value: string;
   hint: string;
   icon: LucideIcon;
+  href?: string;
 }) {
-  return (
-    <div className="min-w-0 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:p-5">
+  const content = (
+    <>
       <div className="flex items-start justify-between gap-3">
         <p className="text-sm font-medium text-muted-foreground">{label}</p>
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -197,7 +200,22 @@ function SummaryCard({
         {value}
       </p>
       <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-    </div>
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        className="block min-w-0 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:p-5"
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div className="min-w-0 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:p-5">{content}</div>
   );
 }
 
@@ -227,18 +245,26 @@ function OverviewContent({ data }: { data: AdminDashboardResponse }) {
   const hasRecyclingData = recyclingData.some((item) => item.value > 0);
   const hasStatusData = statusData.some((item) => item.count > 0);
 
-  const cards = [
+  const cards: Array<{
+    label: string;
+    value: string;
+    hint: string;
+    icon: LucideIcon;
+    href?: string;
+  }> = [
     {
       label: "Total Customers",
       value: summary.totalCustomers.toLocaleString(),
       hint: "Registered customer accounts",
       icon: Users,
+      href: "/admin/customers",
     },
     {
       label: "Total Operators",
       value: summary.totalOperators.toLocaleString(),
       hint: "Operator accounts on the platform",
       icon: UserCheck,
+      href: "/admin/operators",
     },
     {
       label: "Total Collection Requests",

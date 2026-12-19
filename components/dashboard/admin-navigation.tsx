@@ -10,6 +10,7 @@ import {
   Menu,
   Tags,
   UserRound,
+  Users,
   UsersRound,
   X,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard, exact: true },
+  { href: "/admin/customers", label: "Customers", icon: Users, exact: false },
   { href: "/admin/requests", label: "Requests", icon: ClipboardList, exact: false },
   { href: "/admin/categories", label: "Categories", icon: Tags, exact: false },
   { href: "/admin/operators", label: "Operators", icon: UsersRound, exact: false },
