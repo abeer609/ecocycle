@@ -30,6 +30,12 @@ export interface CollectionRequest {
   id: string;
   requestNumber: string;
   customerId: string;
+  customer: {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+  };
   categories: RequestCategoryItem[];
   estimatedFee: number;
   finalFee: number | null;

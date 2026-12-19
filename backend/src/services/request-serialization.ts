@@ -12,6 +12,7 @@ export type RequestDocument = CollectionRequestDoc & {
 
 interface SerializerContext {
   areas: Map<string, { name: string; city: string }>;
+  customers: Map<string, { name: string; email: string; phone?: string }>;
   operators: Map<string, { name: string; email: string; phone?: string; image?: string | null }>;
   centers: Map<string, string>;
 }
@@ -28,6 +29,7 @@ function toIso(value: Date | undefined | null): string | null {
 
 async function loadSerializerContext(requests: RequestDocument[]): Promise<SerializerContext> {
   const areaIds = uniqueIds(requests.map((request) => request.pickup.areaId.toString()));
+  const customerIds = uniqueIds(requests.map((request) => request.customerId.toString()));
   const operatorIds = uniqueIds(
     requests
       .map((request) => request.assignedOperatorId?.toString())
@@ -41,14 +43,21 @@ async function loadSerializerContext(requests: RequestDocument[]): Promise<Seria
     ),
   );
 
-  const [areas, operators, centers] = await Promise.all([
+  const [areas, customers, operators, centers] = await Promise.all([
     ServiceArea.find({ _id: { $in: areaIds } }).select("name city").lean(),
+    User.find({ _id: { $in: customerIds } }).select("name email phone").lean(),
     User.find({ _id: { $in: operatorIds } }).select("name email phone image").lean(),
     RecyclingCenter.find({ _id: { $in: centerIds } }).select("name").lean(),
   ]);
 
   return {
     areas: new Map(areas.map((area) => [String(area._id), { name: area.name, city: area.city }])),
+    customers: new Map(
+      customers.map((customer) => [
+        String(customer._id),
+        { name: customer.name, email: customer.email, phone: customer.phone },
+      ]),
+    ),
     operators: new Map(
       operators.map((operator) => [
         String(operator._id),
@@ -66,6 +75,7 @@ async function loadSerializerContext(requests: RequestDocument[]): Promise<Seria
 
 function serializeRequest(request: RequestDocument, context: SerializerContext) {
   const area = context.areas.get(request.pickup.areaId.toString());
+  const customer = context.customers.get(request.customerId.toString());
   const operator = request.assignedOperatorId
     ? context.operators.get(request.assignedOperatorId.toString())
     : undefined;
@@ -74,6 +84,12 @@ function serializeRequest(request: RequestDocument, context: SerializerContext) 
     id: request._id.toString(),
     requestNumber: request.requestNumber,
     customerId: request.customerId.toString(),
+    customer: {
+      id: request.customerId.toString(),
+      name: customer?.name ?? "Customer",
+      email: customer?.email ?? "",
+      phone: customer?.phone ?? null,
+    },
     categories: request.categories.map((category) => {
       const centerName = category.recyclingCenter
         ? context.centers.get(category.recyclingCenter.toString())
