@@ -64,6 +64,10 @@ export interface SslCommerzVerificationResult {
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
+function clampField(value: string, maxLength: number): string {
+  return value.trim().slice(0, maxLength);
+}
+
 export function getSslCommerzConfig(): SslCommerzConfig {
   if (!env.SSLCOMMERZ_STORE_ID || !env.SSLCOMMERZ_STORE_PASSWORD) {
     throw new HttpError(
@@ -96,24 +100,24 @@ export function buildSslCommerzInitParams(
     store_id: config.storeId,
     store_passwd: config.storePassword,
     total_amount: input.totalAmount.toFixed(2),
-    currency: input.currency,
-    tran_id: input.transactionId,
+    currency: clampField(input.currency, 3),
+    tran_id: clampField(input.transactionId, 30),
     success_url: input.successUrl,
     fail_url: input.failUrl,
     cancel_url: input.cancelUrl,
     ipn_url: input.ipnUrl,
-    cus_name: input.customerName,
-    cus_email: input.customerEmail,
-    cus_add1: input.customerAddress,
-    cus_city: input.customerCity,
-    cus_postcode: input.customerPostcode,
-    cus_country: input.customerCountry,
-    cus_phone: input.customerPhone,
+    cus_name: clampField(input.customerName, 50),
+    cus_email: clampField(input.customerEmail, 50),
+    cus_add1: clampField(input.customerAddress, 50),
+    cus_city: clampField(input.customerCity, 50),
+    cus_postcode: clampField(input.customerPostcode, 30),
+    cus_country: clampField(input.customerCountry, 50),
+    cus_phone: clampField(input.customerPhone, 20),
     shipping_method: "NO",
     num_of_item: "1",
-    product_name: input.productName,
-    product_category: input.productCategory,
-    product_profile: input.productProfile,
+    product_name: clampField(input.productName, 255),
+    product_category: clampField(input.productCategory, 100),
+    product_profile: clampField(input.productProfile, 100),
   });
   if (input.valueA) params.set("value_a", input.valueA);
   if (input.valueB) params.set("value_b", input.valueB);

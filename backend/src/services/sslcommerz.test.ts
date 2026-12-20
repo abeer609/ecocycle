@@ -61,6 +61,32 @@ describe("SSLCommerz endpoints and init payload", () => {
     assert.equal(params.get("product_profile"), "general");
     assert.equal(params.get("value_a"), "payment-id");
   });
+  it("truncates customer and product fields to SSLCommerz documented limits", () => {
+    const params = buildSslCommerzInitParams(sandboxConfig, {
+      ...initInput,
+      customerName: "N".repeat(70),
+      customerEmail: `${"e".repeat(60)}@example.com`,
+      customerAddress: "A".repeat(130),
+      customerCity: "C".repeat(70),
+      customerPostcode: "P".repeat(40),
+      customerCountry: "B".repeat(70),
+      customerPhone: "1".repeat(30),
+      productName: "X".repeat(300),
+      productCategory: "Y".repeat(120),
+      transactionId: "T".repeat(40),
+    });
+
+    assert.equal(params.get("cus_name"), "N".repeat(50));
+    assert.equal(params.get("cus_email"), "e".repeat(50));
+    assert.equal(params.get("cus_add1"), "A".repeat(50));
+    assert.equal(params.get("cus_city"), "C".repeat(50));
+    assert.equal(params.get("cus_postcode"), "P".repeat(30));
+    assert.equal(params.get("cus_country"), "B".repeat(50));
+    assert.equal(params.get("cus_phone"), "1".repeat(20));
+    assert.equal(params.get("product_name"), "X".repeat(255));
+    assert.equal(params.get("product_category"), "Y".repeat(100));
+    assert.equal(params.get("tran_id"), "T".repeat(30));
+  });
 });
 
 describe("initiateSslCommerzSession", () => {
