@@ -275,12 +275,15 @@ paymentsRouter.get("/:id", async (req, res) => {
     throw new HttpError(404, "Payment not found");
   }
 
-  const request = await CollectionRequest.findOne({
-    _id: payment.requestId,
-    customerId,
-  })
-    .select("requestNumber status paymentStatus estimatedFee finalFee")
-    .lean();
+  const [request, customer] = await Promise.all([
+    CollectionRequest.findOne({
+      _id: payment.requestId,
+      customerId,
+    })
+      .select("requestNumber status paymentStatus estimatedFee finalFee")
+      .lean(),
+    User.findById(customerId).select("name email").lean(),
+  ]);
 
   res.status(200).json({
     payment: serializePayment(payment as unknown as PaymentLean, request?.requestNumber ?? null),
@@ -294,5 +297,6 @@ paymentsRouter.get("/:id", async (req, res) => {
           finalFee: request.finalFee ?? null,
         }
       : null,
+    customer: customer ? { name: customer.name, email: customer.email } : null,
   });
 });

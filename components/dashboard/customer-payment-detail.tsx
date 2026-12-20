@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
+import { DownloadReceiptButton } from "@/components/dashboard/download-receipt-button";
 import { PayNowButton } from "@/components/dashboard/pay-now-button";
 import { PaymentStatusBadge, RequestStatusBadge } from "@/components/dashboard/status-badge";
 import { Button } from "@/components/ui/button";
@@ -99,12 +100,17 @@ export function CustomerPaymentDetail({ paymentId }: { paymentId: string }) {
         title="Payment details"
         description={`Transaction ${payment.transactionId}`}
         actions={
-          <Button asChild variant="outline">
-            <Link href="/dashboard/payments">
-              <ArrowLeft aria-hidden="true" />
-              Payment history
-            </Link>
-          </Button>
+          <>
+            {payment.status === "PAID" ? (
+              <DownloadReceiptButton detail={paymentQuery.data} />
+            ) : null}
+            <Button asChild variant="outline">
+              <Link href="/dashboard/payments">
+                <ArrowLeft aria-hidden="true" />
+                Payment history
+              </Link>
+            </Button>
+          </>
         }
       />
 

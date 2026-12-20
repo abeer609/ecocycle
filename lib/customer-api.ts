@@ -151,6 +151,10 @@ export interface PaymentDetailResponse {
     estimatedFee: number;
     finalFee: number | null;
   } | null;
+  customer: {
+    name: string;
+    email: string;
+  } | null;
 }
 
 export interface ProfileUser {
