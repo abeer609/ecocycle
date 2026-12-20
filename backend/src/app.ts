@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { adminRouter } from "./routes/admin/index.js";
+import { aiRouter } from "./routes/ai.js";
 import { areasRouter } from "./routes/areas.js";
 import { operatorRouter } from "./routes/operator/index.js";
 import { paymentCallbacksRouter } from "./routes/payment-callbacks.js";
@@ -35,6 +36,7 @@ export function createApp() {
   }
 
   app.use("/api/health", healthRouter);
+  app.use("/api/ai", aiRouter);
   app.use("/api/categories", categoriesRouter);
   app.use("/api/areas", areasRouter);
   app.use("/api/admin", adminRouter);

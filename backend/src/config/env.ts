@@ -21,6 +21,7 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: optionalString,
   CLOUDINARY_API_SECRET: optionalString,
   GEMINI_API_KEY: optionalString,
+  GEMINI_MODEL: optionalString,
   SSLCOMMERZ_STORE_ID: optionalString,
   SSLCOMMERZ_STORE_PASSWORD: optionalString,
   SSLCOMMERZ_IS_SANDBOX: z.enum(["true", "false"]).default("true").transform((value) => value === "true"),

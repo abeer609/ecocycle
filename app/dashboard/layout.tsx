@@ -27,7 +27,7 @@ function CustomerNavigationFallback() {
         </div>
         <div className="flex flex-1 flex-col gap-2 p-4" aria-hidden="true">
           <Skeleton className="mx-3 mb-2 h-3 w-28" />
-          {Array.from({ length: 5 }).map((_, index) => (
+          {Array.from({ length: 6 }).map((_, index) => (
             <Skeleton key={index} className="h-10 w-full rounded-xl" />
           ))}
           <div className="mt-auto space-y-2 pt-4">

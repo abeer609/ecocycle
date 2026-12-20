@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   PlusCircle,
+  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/request-pickup", label: "Request Pickup", icon: PlusCircle, exact: false },
   { href: "/dashboard/requests", label: "My Requests", icon: ClipboardList, exact: false },
   { href: "/dashboard/payments", label: "Payments", icon: CreditCard, exact: false },
+  { href: "/dashboard/assistant", label: "AI Assistant", icon: Sparkles, exact: false },
   { href: "/dashboard/profile", label: "Profile", icon: UserRound, exact: false },
 ] as const;
 

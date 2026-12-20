@@ -263,6 +263,19 @@ export async function updateProfile(input: {
   return data.user;
 }
 
+export interface AssistantMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export async function askWasteAssistant(messages: AssistantMessage[]): Promise<string> {
+  const data = await apiFetch<{ reply: string }>("/ai/chat", {
+    method: "POST",
+    body: { messages },
+  });
+  return data.reply;
+}
+
 export async function initiatePayment(
   requestId: string,
 ): Promise<{ redirectUrl?: string; gatewayUrl?: string }> {
