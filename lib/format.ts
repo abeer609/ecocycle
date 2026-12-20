@@ -51,3 +51,23 @@ export function getTodayDateInput(): string {
   const day = String(now.getUTCDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
+
+export function isTimeSlotPassed(
+  dateInput: string,
+  timeSlot: string,
+  now: Date = new Date(),
+): boolean {
+  if (!dateInput) return false;
+  const dateParts = dateInput.split("-").map(Number);
+  const slotMatch = /^(\d{2}):(\d{2})-/.exec(timeSlot);
+  if (
+    dateParts.length !== 3 ||
+    dateParts.some((part) => !Number.isFinite(part)) ||
+    !slotMatch
+  ) {
+    return false;
+  }
+  const [year, month, day] = dateParts as [number, number, number];
+  const slotStart = new Date(year, month - 1, day, Number(slotMatch[1]), Number(slotMatch[2]), 0, 0);
+  return slotStart.getTime() <= now.getTime();
+}

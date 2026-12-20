@@ -17,6 +17,10 @@ import { WasteCategory } from "../models/WasteCategory.js";
 import { calculateEstimatedFee } from "../services/fee.js";
 import { createNotifications, type CreateNotificationInput } from "../services/notifications.js";
 import {
+  isTimeSlotPassed,
+  PASSED_TIME_SLOT_MESSAGE,
+} from "../services/pickup-time.js";
+import {
   buildSort,
   escapeRegex,
   parseEnumFilter,
@@ -355,6 +359,9 @@ requestsRouter.post("/", async (req, res) => {
   startOfToday.setUTCHours(0, 0, 0, 0);
   if (preferredDate.getTime() < startOfToday.getTime()) {
     throw new HttpError(400, "Preferred pickup date cannot be in the past");
+  }
+  if (isTimeSlotPassed(preferredDate, parsed.pickup.timeSlot, new Date())) {
+    throw new HttpError(400, PASSED_TIME_SLOT_MESSAGE);
   }
 
   const requestedIds = parsed.categories.map((category) => category.categoryId);

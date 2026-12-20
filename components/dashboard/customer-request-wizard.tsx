@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { DashboardPageHeader } from "@/components/dashboard/page-header";
 import { PaymentStatusBadge, RequestStatusBadge } from "@/components/dashboard/status-badge";
@@ -47,7 +47,13 @@ import {
   type CollectionRequest,
   type CreateCollectionRequestInput,
 } from "@/lib/customer-api";
-import { formatCurrency, formatDateOnly, formatWeight, getTodayDateInput } from "@/lib/format";
+import {
+  formatCurrency,
+  formatDateOnly,
+  formatWeight,
+  getTodayDateInput,
+  isTimeSlotPassed,
+} from "@/lib/format";
 import type { WasteCategory } from "@/lib/public-api";
 import { cn } from "@/lib/utils";
 
@@ -80,6 +86,9 @@ const EMPTY_PICKUP: PickupDraft = {
   timeSlot: "",
   instructions: "",
 };
+
+const SLOT_PASSED_MESSAGE =
+  "This pickup time slot has already passed. Choose a later time slot.";
 
 const SELECT_CLASS =
   "flex h-9 w-full rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30";
@@ -117,6 +126,12 @@ export function CustomerRequestWizard() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [createdRequest, setCreatedRequest] = useState<CollectionRequest | null>(null);
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const categoriesQuery = useQuery({
     queryKey: ["public-categories"],
@@ -157,6 +172,16 @@ export function CustomerRequestWizard() {
   const selectedArea = areas.find((area) => area.id === pickup.areaId);
   const selectedSlotLabel =
     TIME_SLOTS.find((slot) => slot.value === pickup.timeSlot)?.label ?? pickup.timeSlot;
+  const selectedSlotPassed =
+    pickup.preferredDate !== "" &&
+    pickup.timeSlot !== "" &&
+    isTimeSlotPassed(pickup.preferredDate, pickup.timeSlot, now);
+  const availableSlotsCount = TIME_SLOTS.filter(
+    (slot) =>
+      pickup.preferredDate === "" ||
+      !isTimeSlotPassed(pickup.preferredDate, slot.value, now),
+  ).length;
+  const hasPassedSlots = pickup.preferredDate !== "" && availableSlotsCount < TIME_SLOTS.length;
   const anyUploading = selectedIds.some((id) => uploadingMap[id]);
 
   const estimatedFee = roundAmount(
@@ -208,6 +233,25 @@ export function CustomerRequestWizard() {
     if (errorKey) clearError(errorKey);
   }
 
+  function handlePreferredDateChange(nextDate: string) {
+    const selectedSlotNowPassed =
+      pickup.timeSlot !== "" && isTimeSlotPassed(nextDate, pickup.timeSlot, new Date());
+    setPickup((previous) => ({
+      ...previous,
+      preferredDate: nextDate,
+      ...(selectedSlotNowPassed ? { timeSlot: "" } : {}),
+    }));
+    setErrors((previous) => {
+      const next = { ...previous };
+      delete next.preferredDate;
+      delete next.timeSlot;
+      if (selectedSlotNowPassed) {
+        next.timeSlot = SLOT_PASSED_MESSAGE;
+      }
+      return next;
+    });
+  }
+
   function validateCategories(): boolean {
     if (selectedIds.length === 0) {
       setErrors({ categories: "Select at least one waste category to continue." });
@@ -256,6 +300,11 @@ export function CustomerRequestWizard() {
     }
     if (!pickup.timeSlot) {
       next.timeSlot = "Choose a preferred pickup time slot.";
+    } else if (
+      pickup.preferredDate &&
+      isTimeSlotPassed(pickup.preferredDate, pickup.timeSlot, new Date())
+    ) {
+      next.timeSlot = SLOT_PASSED_MESSAGE;
     }
     if (pickup.instructions.trim().length > 500) {
       next.instructions = "Instructions must be 500 characters or fewer.";
@@ -754,9 +803,7 @@ export function CustomerRequestWizard() {
                       type="date"
                       min={getTodayDateInput()}
                       value={pickup.preferredDate}
-                      onChange={(event) =>
-                        updatePickup({ preferredDate: event.target.value }, "preferredDate")
-                      }
+                      onChange={(event) => handlePreferredDateChange(event.target.value)}
                       aria-invalid={Boolean(errors.preferredDate)}
                     />
                     {errors.preferredDate ? <FieldError>{errors.preferredDate}</FieldError> : null}
@@ -771,16 +818,32 @@ export function CustomerRequestWizard() {
                       className={SELECT_CLASS}
                       value={pickup.timeSlot}
                       onChange={(event) => updatePickup({ timeSlot: event.target.value }, "timeSlot")}
-                      aria-invalid={Boolean(errors.timeSlot)}
+                      aria-invalid={Boolean(errors.timeSlot) || selectedSlotPassed}
                     >
                       <option value="">Select a time slot</option>
-                      {TIME_SLOTS.map((slot) => (
-                        <option key={slot.value} value={slot.value}>
-                          {slot.label}
-                        </option>
-                      ))}
+                      {TIME_SLOTS.map((slot) => {
+                        const passed = isTimeSlotPassed(pickup.preferredDate, slot.value, now);
+                        return (
+                          <option key={slot.value} value={slot.value} disabled={passed}>
+                            {slot.label}
+                            {passed ? " (passed)" : ""}
+                          </option>
+                        );
+                      })}
                     </select>
-                    {errors.timeSlot ? <FieldError>{errors.timeSlot}</FieldError> : null}
+                    {errors.timeSlot ? (
+                      <FieldError>{errors.timeSlot}</FieldError>
+                    ) : selectedSlotPassed ? (
+                      <FieldError>{SLOT_PASSED_MESSAGE}</FieldError>
+                    ) : pickup.preferredDate && availableSlotsCount === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        All time slots for this date have already passed. Choose a later date.
+                      </p>
+                    ) : hasPassedSlots ? (
+                      <p className="text-xs text-muted-foreground">
+                        Time slots that have already passed are unavailable for the selected date.
+                      </p>
+                    ) : null}
                   </div>
 
                   <div className="space-y-2 sm:col-span-2">
