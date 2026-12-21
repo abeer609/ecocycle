@@ -490,6 +490,24 @@ operatorRequestsRouter.patch("/:id/recycling", async (req, res) => {
     throw new HttpError(409, "This request was updated by another process. Please refresh and try again.");
   }
 
+  const wasFullyProcessed = existing.categories.every(
+    (item) => item.processingStatus === "PROCESSED",
+  );
+  const isFullyProcessed = updated.categories.every(
+    (item) => item.processingStatus === "PROCESSED",
+  );
+  if (!wasFullyProcessed && isFullyProcessed) {
+    await notifySafely([
+      {
+        userId: updated.customerId,
+        type: "RECYCLING_COMPLETED",
+        title: "Recycling completed",
+        message: `Recycling has been recorded for all waste categories in request ${updated.requestNumber}.`,
+        link: `/dashboard/requests/${id}`,
+      },
+    ]);
+  }
+
   res.status(200).json({
     request: await serializeRequestWithContext(updated as unknown as RequestDocument),
   });

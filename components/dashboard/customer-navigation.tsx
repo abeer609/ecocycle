@@ -18,6 +18,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Brand } from "@/components/layout/brand";
+import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { authClient, clearAuthTokenCache } from "@/lib/auth-client";
@@ -186,8 +187,13 @@ export function CustomerNavigation() {
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-border/70 bg-card lg:flex">
-        <div className="flex h-16 shrink-0 items-center border-b border-border/70 px-5">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-border/70 px-5">
           <Brand />
+          {isPending ? (
+            <Skeleton className="size-9 rounded-full" />
+          ) : user ? (
+            <NotificationBell variant="sidebar" enabled />
+          ) : null}
         </div>
         <div className="flex flex-1 flex-col overflow-y-auto p-4">
           <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
@@ -204,7 +210,10 @@ export function CustomerNavigation() {
           {isPending ? (
             <Skeleton className="size-9 rounded-full" />
           ) : user ? (
-            <UserAvatar user={user} className="size-8" />
+            <>
+              <UserAvatar user={user} className="size-8" />
+              <NotificationBell variant="header" enabled />
+            </>
           ) : null}
           <Button
             type="button"

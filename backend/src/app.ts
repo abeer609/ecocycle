@@ -11,6 +11,7 @@ import { paymentCallbacksRouter } from "./routes/payment-callbacks.js";
 import { categoriesRouter } from "./routes/categories.js";
 import { healthRouter } from "./routes/health.js";
 import { meRouter } from "./routes/me.js";
+import { notificationsRouter } from "./routes/notifications.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { profileRouter } from "./routes/profile.js";
 import { requestsRouter } from "./routes/requests.js";
@@ -46,6 +47,7 @@ export function createApp() {
   app.use("/api/payments", paymentsRouter);
   app.use("/api/profile", profileRouter);
   app.use("/api/me", meRouter);
+  app.use("/api/notifications", notificationsRouter);
   app.use("/api/uploads", uploadsRouter);
 
   app.use(notFoundHandler);
