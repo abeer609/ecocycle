@@ -15,8 +15,7 @@
     },
     "backend": {
       "root": "backend",
-      "framework": "express",
-      "entrypoint": "src/index.ts"
+      "framework": "express"
     }
   },
   "rewrites": [

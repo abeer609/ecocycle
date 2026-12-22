@@ -90,8 +90,7 @@ Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Expr
 ├── proxy.ts                      # Route protection middleware helper
 ├── scripts/                      # Database seed and admin creation scripts
 ├── backend/
-│   ├── src/app.ts                # Express app and route mounting
-│   ├── src/index.ts              # Vercel Express service entrypoint (default export)
+│   ├── src/app.ts                # Express app, routes, and Vercel default export
 │   ├── src/server.ts             # Local server entrypoint
 │   ├── src/config/               # Environment validation and DB connection
 │   ├── src/models/               # Mongoose models
@@ -262,7 +261,7 @@ The repository root contains a `vercel.json` that deploys the whole app as **one
 | Service | Root | Framework | Public path | Binding |
 | --- | --- | --- | --- | --- |
 | `app` | `.` | Next.js | `/api/auth/*` and all non-API routes | Calls `backend` via `BACKEND_SERVICE_URL` |
-| `backend` | `backend` | Express (`src/index.ts`) | `/api/*` (except `/api/auth/*`) | None |
+| `backend` | `backend` | Express (default export in `src/app.ts`) | `/api/*` (except `/api/auth/*`) | None |
 
 Routing order in `vercel.json`:
 

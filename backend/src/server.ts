@@ -1,8 +1,6 @@
-import { createApp } from "./app.js";
+import app from "./app.js";
 import { connectDB, disconnectDB } from "./config/db.js";
 import { env } from "./config/env.js";
-
-const app = createApp();
 
 const server = app.listen(env.PORT, () => {
   console.log(`[server] Waste Management API listening on http://localhost:${env.PORT}`);
