@@ -149,7 +149,7 @@ When using Google OAuth, add the authorized redirect URI `<BETTER_AUTH_URL>/api/
 | `FRONTEND_URL` | Yes | Frontend origin used for CORS and payment redirects: `http://localhost:3000` locally, or the shared Vercel project URL |
 | `MONGODB_URI` | Yes | MongoDB connection string |
 | `MONGODB_DB_NAME` | No | Database name, defaults to `waste_management` |
-| `BETTER_AUTH_URL` | Yes | Must match the frontend `BETTER_AUTH_URL`; used for JWT issuer/audience validation. JWKS lookup uses the private `APP_SERVICE_URL` binding when deployed. |
+| `BETTER_AUTH_URL` | Yes | Must match the frontend `BETTER_AUTH_URL`; used for JWT issuer/audience validation and to fetch the public `/api/auth/jwks` endpoint. |
 | `CLOUDINARY_CLOUD_NAME` | No | Cloudinary cloud name; uploads return `503` when unset |
 | `CLOUDINARY_API_KEY` | No | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | No | Cloudinary API secret |
@@ -161,7 +161,7 @@ When using Google OAuth, add the authorized redirect URI `<BETTER_AUTH_URL>/api/
 
 > Keep `BETTER_AUTH_URL`, `BACKEND_URL`, `FRONTEND_URL`, and `NEXT_PUBLIC_API_URL` consistent with the URLs you use locally or in deployment.
 >
-> When deployed with Vercel Services, Vercel injects `BACKEND_SERVICE_URL` into the Next.js service and `APP_SERVICE_URL` into the Express service from the bindings in `vercel.json`. Do not set these two binding variables yourself. Local development falls back to `NEXT_PUBLIC_API_URL` and `BETTER_AUTH_URL`.
+> When deployed with Vercel Services, Vercel injects `BACKEND_SERVICE_URL` into the Next.js service from the binding in `vercel.json`. Do not set this binding variable yourself. Local development falls back to `NEXT_PUBLIC_API_URL` for all direct API calls.
 
 ## Local Setup
 
@@ -262,7 +262,7 @@ The repository root contains a `vercel.json` that deploys the whole app as **one
 | Service | Root | Framework | Public path | Binding |
 | --- | --- | --- | --- | --- |
 | `app` | `.` | Next.js | `/api/auth/*` and all non-API routes | Calls `backend` via `BACKEND_SERVICE_URL` |
-| `backend` | `backend` | Express (`src/index.ts`) | `/api/*` (except `/api/auth/*`) | Calls `app` via `APP_SERVICE_URL` |
+| `backend` | `backend` | Express (`src/index.ts`) | `/api/*` (except `/api/auth/*`) | None |
 
 Routing order in `vercel.json`:
 
@@ -270,7 +270,7 @@ Routing order in `vercel.json`:
 2. `/api/(.*)` → `backend` (prefix preserved, so Express routes remain under `/api`).
 3. `/(.*)` → `app` for pages and static assets.
 
-Browser requests use same-origin `/api`; server-side calls go over service bindings: the Next.js public category fetch uses `BACKEND_SERVICE_URL`, and the Express JWT middleware fetches `/api/auth/jwks` via `APP_SERVICE_URL`.
+Browser requests use same-origin `/api`; server-side calls use the one-way service binding: the Next.js public category fetch uses `BACKEND_SERVICE_URL`. The Express JWT middleware fetches `/api/auth/jwks` from `${BETTER_AUTH_URL}/api/auth/jwks`, which the first rewrite routes back to the Next.js service. Vercel rejects circular service bindings, so Express does not bind back to `app`.
 
 Configure the project environment variables in Vercel:
 
@@ -282,7 +282,7 @@ Configure the project environment variables in Vercel:
 
 Notes:
 
-- Do not set `BACKEND_SERVICE_URL` or `APP_SERVICE_URL` manually; Vercel injects them from the service bindings at runtime. They are unavailable during builds and in middleware.
+- Do not set `BACKEND_SERVICE_URL` manually; Vercel injects it from the service binding at runtime. It is unavailable during builds and in middleware.
 - Update Google OAuth redirect URIs to `<BETTER_AUTH_URL>/api/auth/callback/google`, and configure SSLCommerz with the public project URL.
 - Express connects to MongoDB lazily per function instance using a cached connection promise, so serverless cold starts share one connection attempt.
 - Vercel Functions have a 4.5 MB request body limit on the Hobby plan; the app currently accepts images up to 5 MB. Reduce the upload cap or use direct-to-Cloudinary uploads if you need to support the largest files on Hobby.

@@ -30,8 +30,7 @@ let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
 function getJwks(): ReturnType<typeof createRemoteJWKSet> {
   if (!jwks) {
-    const appServiceUrl = (process.env.APP_SERVICE_URL?.trim() || authUrl).replace(/\/$/, "");
-    jwks = createRemoteJWKSet(new URL(`${appServiceUrl}/api/auth/jwks`));
+    jwks = createRemoteJWKSet(new URL(`${authUrl}/api/auth/jwks`));
   }
   return jwks;
 }

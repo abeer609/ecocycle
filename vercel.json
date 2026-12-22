@@ -16,15 +16,7 @@
     "backend": {
       "root": "backend",
       "framework": "express",
-      "entrypoint": "src/index.ts",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "app",
-          "format": "url",
-          "env": "APP_SERVICE_URL"
-        }
-      ]
+      "entrypoint": "src/index.ts"
     }
   },
   "rewrites": [
