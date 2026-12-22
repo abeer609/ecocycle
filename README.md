@@ -2,7 +2,7 @@
 
 A full-stack waste management platform where **customers** request waste pickups, **admins** manage categories, service areas, operators, and requests, and **operators** schedule pickups, record collections, calculate final fees, and document recycling.
 
-Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Express**, **MongoDB**, and **Better Auth**.
+This repository contains the **frontend** (Next.js 16 App Router, TypeScript, Tailwind CSS, Better Auth); the Express backend runs from a separate repository and shares the same MongoDB database.
 
 ## Features
 
@@ -17,7 +17,7 @@ Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Expr
 
 - Better Auth email/password registration and login, plus optional Google OAuth.
 - Public registration creates **customer** accounts only; role selection is blocked server-side.
-- Admin accounts are created through the secure setup script; admins create operator accounts.
+- Admin accounts are provisioned during database setup; admins create operator accounts.
 - JWT tokens issued by Better Auth are verified on every protected Express request with `Authorization: Bearer <token>`.
 - Middleware protects `/dashboard`, `/operator`, and `/admin`; role checks redirect users to the correct dashboard or the access-denied page.
 - Unauthorized and access-denied pages are included.
@@ -64,7 +64,7 @@ Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Expr
 | --- | --- |
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn-style UI, Radix UI, TanStack Query, React Hook Form, Zod, Recharts, Motion |
 | Auth | Better Auth with MongoDB adapter, JWT plugin, admin plugin |
-| Backend | Node.js, Express 5, TypeScript, Mongoose, Zod, Helmet, CORS, Multer |
+| Backend (separate repo) | Node.js, Express 5, TypeScript, Mongoose, Zod, Helmet, CORS, Multer |
 | Database | MongoDB / MongoDB Atlas |
 | AI | Google Gemini API (`@google/genai`) |
 | Payments | SSLCommerz |
@@ -88,16 +88,6 @@ Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Expr
 ├── components/                   # UI primitives, layouts, dashboards, chat, notifications
 ├── lib/                          # API clients, auth client/config, constants, formatters
 ├── proxy.ts                      # Route protection middleware helper
-├── scripts/                      # Database seed and admin creation scripts
-├── backend/
-│   ├── src/app.ts                # Express app, routes, and Vercel default export
-│   ├── src/server.ts             # Local server entrypoint
-│   ├── src/config/               # Environment validation and DB connection
-│   ├── src/models/               # Mongoose models
-│   ├── src/routes/               # Auth-protected API routes (admin, operator, payments, uploads, etc.)
-│   ├── src/services/             # Business logic and unit tests
-│   ├── src/middleware/           # JWT auth, role checks, error handling
-│   └── vercel.json               # Vercel Express project configuration
 └── public/                       # Static assets
 ```
 
@@ -112,14 +102,13 @@ Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Expr
 
 ## Environment Variables
 
-Two env files are used for local development. Copy the examples before starting:
+Copy the example before starting:
 
 ```bash
 cp .env.example .env.local
-cp backend/.env.example backend/.env
 ```
 
-In production, deploy the frontend and backend as **two separate Vercel projects** (Root Directory `.` and Root Directory `backend`). Each project has its own environment variable set, and the frontend uses the backend project's public URL instead of `/api` (see [Vercel Deployment](#vercel-deployment-two-projects)).
+The Express backend runs from a separate repository and is deployed independently. In production, this frontend points at the backend project's public URL instead of `/api` (see [Vercel Deployment](#vercel-deployment)).
 
 ### Frontend (root `.env.local`)
 
@@ -129,35 +118,16 @@ In production, deploy the frontend and backend as **two separate Vercel projects
 | `BACKEND_URL` | Yes in production | Backend origin for Next.js server-side fetches: `http://localhost:5050` locally or `https://<backend-project>.vercel.app` in production (falls back to `NEXT_PUBLIC_API_URL` locally) |
 | `BETTER_AUTH_URL` | Yes | Public URL of the frontend app, e.g. `http://localhost:3000` locally or `https://<frontend-project>.vercel.app` in production |
 | `BETTER_AUTH_SECRET` | Yes in production | Strong random secret (32+ characters). A dev-only fallback exists; always set this for deployment. |
-| `MONGODB_URI` | Yes | MongoDB connection string used by Better Auth and the seed/admin scripts |
+| `MONGODB_URI` | Yes | MongoDB connection string used by Better Auth |
 | `MONGODB_DB_NAME` | No | Database name, defaults to `waste_management` |
 | `GOOGLE_CLIENT_ID` | No | Enables Google login together with the client secret |
 | `GOOGLE_CLIENT_SECRET` | No | Google OAuth client secret |
-| `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` | No | Override default demo admin credentials for `npm run seed` |
-| `SEED_OPERATOR_EMAIL` / `SEED_OPERATOR_PASSWORD` | No | Override default demo operator credentials |
-| `SEED_CUSTOMER_EMAIL` / `SEED_CUSTOMER_PASSWORD` | No | Override default demo customer credentials |
 
 When using Google OAuth, add the authorized redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google` in Google Cloud Console.
 
-### Backend (`backend/.env`)
+### Backend (separate repository)
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `NODE_ENV` | No | `development`, `test`, or `production` (default `development`) |
-| `PORT` | No | Express port, default `5050` |
-| `BACKEND_URL` | Yes | Public base URL of the backend project used for SSLCommerz callbacks: `http://localhost:5050` locally or `https://<backend-project>.vercel.app` in production |
-| `FRONTEND_URL` | Yes | Frontend origin used for CORS and payment redirects: `http://localhost:3000` locally or `https://<frontend-project>.vercel.app` in production |
-| `MONGODB_URI` | Yes | MongoDB connection string |
-| `MONGODB_DB_NAME` | No | Database name, defaults to `waste_management` |
-| `BETTER_AUTH_URL` | Yes | Must match the frontend `BETTER_AUTH_URL`; used for JWT issuer/audience validation and to fetch the public `/api/auth/jwks` endpoint. |
-| `CLOUDINARY_CLOUD_NAME` | No | Cloudinary cloud name; uploads return `503` when unset |
-| `CLOUDINARY_API_KEY` | No | Cloudinary API key |
-| `CLOUDINARY_API_SECRET` | No | Cloudinary API secret |
-| `GEMINI_API_KEY` | No | Gemini API key for the customer waste assistant |
-| `GEMINI_MODEL` | No | Optional Gemini model override (defaults to `gemini-3.5-flash-lite`) |
-| `SSLCOMMERZ_STORE_ID` | No | SSLCommerz store ID; payment initiation returns `503` when unset |
-| `SSLCOMMERZ_STORE_PASSWORD` | No | SSLCommerz store password |
-| `SSLCOMMERZ_IS_SANDBOX` | No | `true` for sandbox, `false` for live (default `true`) |
+Backend variables (such as `FRONTEND_URL`, `BACKEND_URL`, `BETTER_AUTH_URL`, `MONGODB_URI`, Cloudinary, Gemini, and SSLCommerz credentials) are configured on the separate backend project. Set `FRONTEND_URL` and `BETTER_AUTH_URL` to this frontend's public URL, and `BACKEND_URL` to the backend's own public URL.
 
 > In production, set each project's variables separately:
 >
@@ -172,36 +142,15 @@ When using Google OAuth, add the authorized redirect URI `<BETTER_AUTH_URL>/api/
 
    ```bash
    npm install
-   cd backend && npm install
-   cd ..
    ```
 
-2. **Configure environment files** (`.env.local` and `backend/.env`) as described above.
+2. **Configure environment** (`.env.local`) as described above.
 
-3. **Seed sample data and demo accounts**
-
-   ```bash
-   npm run seed
-   ```
-
-   The seed script creates sample waste categories, service areas, recycling centers, and the three demo accounts. It is idempotent for existing records.
-
-   To create an additional admin account securely instead:
-
-   ```bash
-   npm run create-admin -- admin@example.com "StrongPass123!" "Admin Name" "+8801700000000"
-   ```
-
-4. **Start the backend**
-
-   ```bash
-   cd backend
-   npm run dev
-   ```
+3. **Start the backend** from its separate repository.
 
    API runs at `http://localhost:5050` with health check at `http://localhost:5050/api/health`.
 
-5. **Start the frontend** (in another terminal, from the repo root)
+4. **Start the frontend** (in another terminal, from this repo root)
 
    ```bash
    npm run dev
@@ -211,7 +160,7 @@ When using Google OAuth, add the authorized redirect URI `<BETTER_AUTH_URL>/api/
 
 ## Demo Credentials
 
-Default accounts created by `npm run seed` (override with `SEED_*` env variables before seeding):
+Demo accounts provisioned in the database during seeding:
 
 | Role | Email | Password | Dashboard |
 | --- | --- | --- | --- |
@@ -222,18 +171,6 @@ Default accounts created by `npm run seed` (override with `SEED_*` env variables
 Change these credentials before deploying publicly.
 
 ## Testing & Quality Checks
-
-### Backend
-
-```bash
-cd backend
-npm run typecheck
-npm test
-```
-
-The backend test suite uses Node's built-in test runner with `tsx` and covers fee calculation, request transitions, request numbering, query/pagination helpers, image upload validation, admin helpers, recycling validation, SSLCommerz helpers, pickup-time rules, waste-assistant handling, and notification serialization.
-
-### Frontend
 
 ```bash
 npm run lint
@@ -256,38 +193,23 @@ npm run build
 - Customers initiate payment from `/dashboard/payments` (via the request detail Pay Now action).
 - The backend creates the SSLCommerz session using `BACKEND_URL` callbacks (`/api/payments/sslcommerz/success`, `/fail`, `/cancel`, `/ipn`) and verifies successful transactions server-side with SSLCommerz before marking payments/requests as `PAID`.
 - Failed or cancelled payments remain retryable; duplicate successful payments for the same request are blocked.
-- Set `BACKEND_URL` to the deployed backend project URL and `FRONTEND_URL` to the deployed frontend project URL when testing production callbacks, and set `SSLCOMMERZ_IS_SANDBOX=false` only with live credentials.
+- Set `BACKEND_URL` and `FRONTEND_URL` on the backend project when testing production callbacks, and set `SSLCOMMERZ_IS_SANDBOX=false` only with live credentials.
 
-## Vercel Deployment (two projects)
+## Vercel Deployment
 
-Deploy the frontend and backend as **two separate Vercel projects**. They use the same repository and database, but each project has its own Root Directory, domain, build, and environment variables.
+This repository contains the Next.js frontend and is deployed as its own Vercel project. The Express backend is deployed from its separate repository and uses the same MongoDB database.
 
-| Vercel project | Root Directory | Framework | Public paths |
+| Vercel project | Repository | Framework | Public paths |
 | --- | --- | --- | --- |
-| Frontend | `.` | Next.js | All pages and Better Auth under `/api/auth/*` |
-| Backend | `backend` | Express (default export in `src/app.ts`) | Express API under `/api/*` |
+| Frontend | this repo | Next.js | All pages and Better Auth under `/api/auth/*` |
+| Backend | separate backend repo | Express | API under `/api/*` |
 
-The repository no longer uses Vercel Services (`vercel.json` at the repo root was removed). Browser requests go directly to the backend project through `NEXT_PUBLIC_API_URL`; Next.js server-side requests use `BACKEND_URL`. The backend fetches Better Auth JWKS from the frontend project at `${BETTER_AUTH_URL}/api/auth/jwks`.
+Browser requests go directly to the backend project through `NEXT_PUBLIC_API_URL`; Next.js server-side requests use `BACKEND_URL`. The backend fetches Better Auth JWKS from the frontend project at `${BETTER_AUTH_URL}/api/auth/jwks`.
 
-### 1. Deploy the backend project
+### Deploy the frontend project
 
-1. In Vercel, import `abeer609/ecocycle` as a new project.
-2. Set **Root Directory** to `backend` and framework to **Express** (`backend/vercel.json` sets this explicitly).
-3. Add these environment variables:
-
-   - `BACKEND_URL=https://<backend-project>.vercel.app`
-   - `FRONTEND_URL=https://<frontend-project>.vercel.app`
-   - `BETTER_AUTH_URL=https://<frontend-project>.vercel.app`
-   - `MONGODB_URI`, `MONGODB_DB_NAME` (defaults to `waste_management`)
-   - Optional: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_IS_SANDBOX`
-
-4. Deploy and verify `https://<backend-project>.vercel.app/api/health` returns `200` with JSON status `ok`.
-
-### 2. Deploy the frontend project
-
-1. Import the same repository as a second Vercel project (or reuse the existing Next.js project).
-2. Leave **Root Directory** as `.` and framework as **Next.js**.
-3. Add these environment variables:
+1. In Vercel, import this repository as a project with **Root Directory** `.` and framework **Next.js**.
+2. Add these environment variables:
 
    - `NEXT_PUBLIC_API_URL=https://<backend-project>.vercel.app/api`
    - `BACKEND_URL=https://<backend-project>.vercel.app`
@@ -295,31 +217,32 @@ The repository no longer uses Vercel Services (`vercel.json` at the repo root wa
    - `BETTER_AUTH_SECRET`, `MONGODB_URI`, `MONGODB_DB_NAME`
    - Optional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
 
-4. Deploy, then verify the frontend loads categories and login requests succeed.
+3. Deploy, then verify the frontend loads categories and login requests succeed.
 
-### Migrating from the previous single project
+### Backend project
 
-If the existing frontend project is `https://ecocycle-blue.vercel.app`:
+Deploy the Express backend from its own repository and configure it with:
 
-1. Update its `NEXT_PUBLIC_API_URL` to `https://<backend-project>.vercel.app/api` and its `BACKEND_URL` to `https://<backend-project>.vercel.app`. Keep `BETTER_AUTH_URL=https://ecocycle-blue.vercel.app`.
-2. Redeploy the frontend: `NEXT_PUBLIC_API_URL` is baked at build time, so an env change alone is not enough for existing browser bundles.
-3. On the new backend project, set `BACKEND_URL=https://<backend-project>.vercel.app`, `FRONTEND_URL=https://ecocycle-blue.vercel.app`, and `BETTER_AUTH_URL=https://ecocycle-blue.vercel.app`.
-4. Remove obsolete `BACKEND_SERVICE_URL` and `APP_SERVICE_URL` variables from the old project; they are no longer used.
-5. Update the Google OAuth redirect URI to `https://ecocycle-blue.vercel.app/api/auth/callback/google`, and configure SSLCommerz callbacks with the backend project URL.
+- `BACKEND_URL=https://<backend-project>.vercel.app`
+- `FRONTEND_URL=https://<frontend-project>.vercel.app`
+- `BETTER_AUTH_URL=https://<frontend-project>.vercel.app`
+- `MONGODB_URI`, `MONGODB_DB_NAME` (defaults to `waste_management`)
+- Optional: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `SSLCOMMERZ_IS_SANDBOX`
+
+Verify `https://<backend-project>.vercel.app/api/health` returns `200` with JSON status `ok`.
 
 ### Notes
 
 - Do not set `NODE_ENV=development`, `PORT`, or localhost values in Vercel.
+- `NEXT_PUBLIC_API_URL` is baked into the browser bundle at build time, so redeploy the frontend after changing it.
 - If the frontend URL is not known when creating the backend project, update `FRONTEND_URL` and `BETTER_AUTH_URL` on the backend project after the frontend project is created, then redeploy the backend.
-- The backend compiles to CommonJS (`"type": "commonjs"`) for Vercel's Express framework, and `backend/src/app.ts` default-exports the Express app. Keep that default export intact.
-- Express connects to MongoDB lazily per function instance using a cached connection promise. Ensure MongoDB Atlas allows Vercel connections (you may need `0.0.0.0/0` on the free tier), and run `npm run seed` if you need sample data and demo accounts.
-- Vercel Functions have a 4.5 MB request body limit on the Hobby plan; the app currently accepts images up to 5 MB. Reduce the upload cap or use direct-to-Cloudinary uploads if you need to support the largest files on Hobby.
-- For local development, keep running the two local servers separately with `npm run dev` and `cd backend && npm run dev`.
+- Ensure MongoDB Atlas allows Vercel connections (you may need `0.0.0.0/0` on the free tier).
+- Vercel Functions have a 4.5 MB request body limit on the Hobby plan; the backend accepts images up to 5 MB, so reduce the upload cap or use direct-to-Cloudinary uploads if needed.
+- Update the Google OAuth redirect URI to `https://<frontend-project>.vercel.app/api/auth/callback/google`, and configure SSLCommerz callbacks with the backend project URL.
+- For local development, run the backend from its separate repository on `http://localhost:5050` alongside `npm run dev`.
 - Replace demo credentials/env values with production-safe accounts before sharing links publicly.
 
 ## Scripts Reference
-
-From the repository root:
 
 | Command | Purpose |
 | --- | --- |
@@ -327,15 +250,3 @@ From the repository root:
 | `npm run build` | Production build |
 | `npm run start` | Start production Next.js server |
 | `npm run lint` | Run ESLint |
-| `npm run seed` | Seed categories, areas, recycling centers, and demo users |
-| `npm run create-admin -- <email> <password> [name] [phone]` | Create an admin account |
-
-From `backend/`:
-
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start Express dev server with watch mode |
-| `npm run build` | Compile TypeScript to `dist/` |
-| `npm run start` | Run compiled backend |
-| `npm run typecheck` | Typecheck without emitting |
-| `npm test` | Run backend unit tests |
