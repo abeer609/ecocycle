@@ -33,9 +33,9 @@ function isWasteCategory(value: unknown): value is WasteCategory {
 }
 
 function getServerApiBaseUrl(): string {
-  const serviceUrl = process.env.BACKEND_SERVICE_URL?.trim();
-  if (serviceUrl) {
-    return `${serviceUrl.replace(/\/$/, "")}/api`;
+  const backendUrl = process.env.BACKEND_URL?.trim();
+  if (backendUrl) {
+    return `${backendUrl.replace(/\/$/, "")}/api`;
   }
   return API_BASE_URL;
 }
