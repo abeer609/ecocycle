@@ -1,4 +1,7 @@
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5050/api").replace(/\/$/, "");
+const configuredApiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+const API_BASE_URL = (
+  configuredApiBaseUrl || (process.env.NODE_ENV === "production" ? "/api" : "http://localhost:5050/api")
+).replace(/\/$/, "");
 
 type TokenProvider = () => Promise<string | null>;
 

@@ -32,11 +32,19 @@ function isWasteCategory(value: unknown): value is WasteCategory {
   );
 }
 
+function getServerApiBaseUrl(): string {
+  const serviceUrl = process.env.BACKEND_SERVICE_URL?.trim();
+  if (serviceUrl) {
+    return `${serviceUrl.replace(/\/$/, "")}/api`;
+  }
+  return API_BASE_URL;
+}
+
 export const getActiveCategories = cache(async (): Promise<CategoriesResult> => {
   await connection();
 
   try {
-    const response = await fetch(`${API_BASE_URL}/categories`, { cache: "no-store" });
+    const response = await fetch(`${getServerApiBaseUrl()}/categories`, { cache: "no-store" });
     if (!response.ok) {
       return { categories: [], error: true };
     }

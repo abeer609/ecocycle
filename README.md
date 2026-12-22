@@ -91,12 +91,14 @@ Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Expr
 ├── scripts/                      # Database seed and admin creation scripts
 ├── backend/
 │   ├── src/app.ts                # Express app and route mounting
-│   ├── src/server.ts             # Server entrypoint
+│   ├── src/index.ts              # Vercel Express service entrypoint (default export)
+│   ├── src/server.ts             # Local server entrypoint
 │   ├── src/config/               # Environment validation and DB connection
 │   ├── src/models/               # Mongoose models
 │   ├── src/routes/               # Auth-protected API routes (admin, operator, payments, uploads, etc.)
 │   ├── src/services/             # Business logic and unit tests
 │   └── src/middleware/           # JWT auth, role checks, error handling
+├── vercel.json                   # Vercel Services project configuration
 └── public/                       # Static assets
 ```
 
@@ -111,19 +113,21 @@ Built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Expr
 
 ## Environment Variables
 
-Two env files are used. Copy the examples before starting:
+Two env files are used for local development. Copy the examples before starting:
 
 ```bash
 cp .env.example .env.local
 cp backend/.env.example backend/.env
 ```
 
+On Vercel Services, both services share one project-level environment variable set. Use `/api` for `NEXT_PUBLIC_API_URL` and set `BETTER_AUTH_URL`, `BACKEND_URL`, and `FRONTEND_URL` to the project's public Vercel URL (see [Vercel Services Deployment](#vercel-services-deployment)).
+
 ### Frontend (root `.env.local`)
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | Yes | Express API base URL including `/api`, e.g. `http://localhost:5050/api` |
-| `BETTER_AUTH_URL` | Yes | Public URL of the Next.js app, e.g. `http://localhost:3000` |
+| `NEXT_PUBLIC_API_URL` | Yes | API base URL including `/api`, e.g. `http://localhost:5050/api` locally or `/api` on Vercel Services |
+| `BETTER_AUTH_URL` | Yes | Public URL of the app, e.g. `http://localhost:3000` locally or the Vercel project URL |
 | `BETTER_AUTH_SECRET` | Yes in production | Strong random secret (32+ characters). A dev-only fallback exists; always set this for deployment. |
 | `MONGODB_URI` | Yes | MongoDB connection string used by Better Auth and the seed/admin scripts |
 | `MONGODB_DB_NAME` | No | Database name, defaults to `waste_management` |
@@ -141,11 +145,11 @@ When using Google OAuth, add the authorized redirect URI `<BETTER_AUTH_URL>/api/
 | --- | --- | --- |
 | `NODE_ENV` | No | `development`, `test`, or `production` (default `development`) |
 | `PORT` | No | Express port, default `5050` |
-| `BACKEND_URL` | Yes | Public base URL of the Express server, e.g. `http://localhost:5050` |
-| `FRONTEND_URL` | Yes | Frontend origin used for CORS and payment redirects, e.g. `http://localhost:3000` |
+| `BACKEND_URL` | Yes | Public base URL used for SSLCommerz callbacks: `http://localhost:5050` locally, or the shared Vercel project URL when deployed (the `/api` rewrite routes callbacks to Express) |
+| `FRONTEND_URL` | Yes | Frontend origin used for CORS and payment redirects: `http://localhost:3000` locally, or the shared Vercel project URL |
 | `MONGODB_URI` | Yes | MongoDB connection string |
 | `MONGODB_DB_NAME` | No | Database name, defaults to `waste_management` |
-| `BETTER_AUTH_URL` | Yes | Must match the Next.js `BETTER_AUTH_URL`; JWT issuer/audience and JWKS lookup use it |
+| `BETTER_AUTH_URL` | Yes | Must match the frontend `BETTER_AUTH_URL`; used for JWT issuer/audience validation. JWKS lookup uses the private `APP_SERVICE_URL` binding when deployed. |
 | `CLOUDINARY_CLOUD_NAME` | No | Cloudinary cloud name; uploads return `503` when unset |
 | `CLOUDINARY_API_KEY` | No | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | No | Cloudinary API secret |
@@ -156,6 +160,8 @@ When using Google OAuth, add the authorized redirect URI `<BETTER_AUTH_URL>/api/
 | `SSLCOMMERZ_IS_SANDBOX` | No | `true` for sandbox, `false` for live (default `true`) |
 
 > Keep `BETTER_AUTH_URL`, `BACKEND_URL`, `FRONTEND_URL`, and `NEXT_PUBLIC_API_URL` consistent with the URLs you use locally or in deployment.
+>
+> When deployed with Vercel Services, Vercel injects `BACKEND_SERVICE_URL` into the Next.js service and `APP_SERVICE_URL` into the Express service from the bindings in `vercel.json`. Do not set these two binding variables yourself. Local development falls back to `NEXT_PUBLIC_API_URL` and `BETTER_AUTH_URL`.
 
 ## Local Setup
 
@@ -247,15 +253,41 @@ npm run build
 - Customers initiate payment from `/dashboard/payments` (via the request detail Pay Now action).
 - The backend creates the SSLCommerz session using `BACKEND_URL` callbacks (`/api/payments/sslcommerz/success`, `/fail`, `/cancel`, `/ipn`) and verifies successful transactions server-side with SSLCommerz before marking payments/requests as `PAID`.
 - Failed or cancelled payments remain retryable; duplicate successful payments for the same request are blocked.
-- Set `BACKEND_URL` and `FRONTEND_URL` to your deployed URLs when testing production callbacks, and set `SSLCOMMERZ_IS_SANDBOX=false` only with live credentials.
+- Set `BACKEND_URL` and `FRONTEND_URL` to your deployed project URL when testing production callbacks, and set `SSLCOMMERZ_IS_SANDBOX=false` only with live credentials.
 
-## Deployment Notes
+## Vercel Services Deployment
 
-- Deploy the Next.js frontend and Express backend separately, both with access to the same MongoDB database.
-- Set all required production env variables in both services; use strong `BETTER_AUTH_SECRET`, real `MONGODB_URI`, and matching public URLs.
-- Update Google OAuth redirect URIs, Cloudinary credentials, Gemini key, and SSLCommerz credentials if those features are enabled.
-- Run `npm run build` in both projects and start the backend with `npm run start` after `npm run build`.
-- Replace the demo credentials/env values with production-safe accounts before sharing links publicly.
+The repository root contains a `vercel.json` that deploys the whole app as **one Vercel project with two services** sharing one domain and one project environment variable set:
+
+| Service | Root | Framework | Public path | Binding |
+| --- | --- | --- | --- | --- |
+| `app` | `.` | Next.js | `/api/auth/*` and all non-API routes | Calls `backend` via `BACKEND_SERVICE_URL` |
+| `backend` | `backend` | Express (`src/index.ts`) | `/api/*` (except `/api/auth/*`) | Calls `app` via `APP_SERVICE_URL` |
+
+Routing order in `vercel.json`:
+
+1. `/api/auth/(.*)` → `app` so Better Auth routes stay in Next.js before the backend API catch-all.
+2. `/api/(.*)` → `backend` (prefix preserved, so Express routes remain under `/api`).
+3. `/(.*)` → `app` for pages and static assets.
+
+Browser requests use same-origin `/api`; server-side calls go over service bindings: the Next.js public category fetch uses `BACKEND_SERVICE_URL`, and the Express JWT middleware fetches `/api/auth/jwks` via `APP_SERVICE_URL`.
+
+Configure the project environment variables in Vercel:
+
+- `NEXT_PUBLIC_API_URL=/api` (or omit it in production; `/api` is the production fallback)
+- `BETTER_AUTH_URL=https://<your-project>.vercel.app`
+- `BACKEND_URL=https://<your-project>.vercel.app`
+- `FRONTEND_URL=https://<your-project>.vercel.app`
+- `BETTER_AUTH_SECRET`, `MONGODB_URI`, and the Google/Cloudinary/Gemini/SSLCommerz values as needed
+
+Notes:
+
+- Do not set `BACKEND_SERVICE_URL` or `APP_SERVICE_URL` manually; Vercel injects them from the service bindings at runtime. They are unavailable during builds and in middleware.
+- Update Google OAuth redirect URIs to `<BETTER_AUTH_URL>/api/auth/callback/google`, and configure SSLCommerz with the public project URL.
+- Express connects to MongoDB lazily per function instance using a cached connection promise, so serverless cold starts share one connection attempt.
+- Vercel Functions have a 4.5 MB request body limit on the Hobby plan; the app currently accepts images up to 5 MB. Reduce the upload cap or use direct-to-Cloudinary uploads if you need to support the largest files on Hobby.
+- To test all services together locally, link the project and run `vercel dev` (or `vercel dev --local`); bindings resolve there as well. `npm run dev` still runs the two local servers separately.
+- Replace demo credentials/env values with production-safe accounts before sharing links publicly.
 
 ## Scripts Reference
 

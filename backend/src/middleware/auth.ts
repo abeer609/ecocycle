@@ -26,7 +26,15 @@ declare global {
 
 const USER_ROLES: readonly UserRole[] = ["customer", "operator", "admin"];
 const authUrl = env.BETTER_AUTH_URL.replace(/\/$/, "");
-const jwks = createRemoteJWKSet(new URL(`${authUrl}/api/auth/jwks`));
+let jwks: ReturnType<typeof createRemoteJWKSet> | null = null;
+
+function getJwks(): ReturnType<typeof createRemoteJWKSet> {
+  if (!jwks) {
+    const appServiceUrl = (process.env.APP_SERVICE_URL?.trim() || authUrl).replace(/\/$/, "");
+    jwks = createRemoteJWKSet(new URL(`${appServiceUrl}/api/auth/jwks`));
+  }
+  return jwks;
+}
 
 function isUserRole(value: unknown): value is UserRole {
   return typeof value === "string" && (USER_ROLES as readonly string[]).includes(value);
@@ -67,7 +75,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       throw new HttpError(401, "Authentication required");
     }
 
-    const { payload } = await jwtVerify(token, jwks, {
+    const { payload } = await jwtVerify(token, getJwks(), {
       issuer: authUrl,
       audience: authUrl,
     });

@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type NextFunction, type Request, type Response } from "express";
 import helmet from "helmet";
+import { connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { adminRouter } from "./routes/admin/index.js";
@@ -37,6 +38,16 @@ export function createApp() {
   }
 
   app.use("/api/health", healthRouter);
+
+  app.use(async (_req: Request, _res: Response, next: NextFunction) => {
+    try {
+      await connectDB();
+      next();
+    } catch (error) {
+      next(error);
+    }
+  });
+
   app.use("/api/ai", aiRouter);
   app.use("/api/categories", categoriesRouter);
   app.use("/api/areas", areasRouter);
